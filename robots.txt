@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zedek-law.co.il/sitemap.xml
