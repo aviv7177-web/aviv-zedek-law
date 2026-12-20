@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://zedek-law.co.il/sitemap.xml
+
+Sitemap: https://aviv-zedek-law.pages.dev/sitemap.xml
