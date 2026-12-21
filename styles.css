@@ -42,3 +42,9 @@
 @media(max-width:1050px){.site-header{padding:0 4vw}.site-header nav{gap:10px}.site-header nav a{font-size:11px}.hero{padding-left:7vw;padding-right:7vw}.section{padding-left:7vw;padding-right:7vw}}
 @media(max-width:760px){.hero-art{height:350px;margin:10px 0 0}.art-document{width:245px;height:315px;padding:21px 23px}.art-document strong{font-size:30px}.doc-emblem{font-size:58px}.orbit-one{width:310px;height:240px}.orbit-two{width:260px;height:350px}.practice-grid{grid-template-columns:1fr}.practice-card{min-height:0;padding:24px}.practice-card h3{font-size:21px;margin-top:22px}.method-grid{grid-template-columns:1fr 1fr;gap:24px 18px}.insight-grid{grid-template-columns:1fr}.insight-card{min-height:200px}.article-hero{padding:48px 7vw 40px}.article-hero h1{font-size:36px}.article-hero p{font-size:14px}.article-wrap{padding:40px 7vw 65px}.article-content h2{font-size:23px}.article-content p,.article-content li{font-size:15px}.article-nav{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+/* Visible keyboard focus for accessibility */
+:focus-visible{outline:3px solid #c8a66f;outline-offset:4px;border-radius:2px}
+.site-header a:focus-visible,.practice-card a:focus-visible,.insight-card:focus-visible,.contact-panel a:focus-visible,.footer-meta a:focus-visible{outline:3px solid #c8a66f;outline-offset:4px}
+.faq summary:focus-visible{outline:3px solid #c8a66f;outline-offset:5px}
+.menu-toggle:focus-visible{outline:3px solid #c8a66f;outline-offset:3px}
