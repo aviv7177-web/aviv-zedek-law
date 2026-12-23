@@ -61,6 +61,7 @@ export async function onRequestGet({ env }) {
     let pagesFetched = 0;
     let skippedNonHebrewCount = 0;
     const skippedLanguageCodes = {};
+    const skippedReviewSamples = [];
     const seen = new Set();
 
     // Google Business Profile Reviews API allows up to 50 reviews per page.
@@ -103,6 +104,7 @@ export async function onRequestGet({ env }) {
           skippedNonHebrewCount += 1;
           const code = language || "unspecified";
           skippedLanguageCodes[code] = (skippedLanguageCodes[code] || 0) + 1;
+          skippedReviewSamples.push({ reviewer: review.reviewer?.displayName || "לקוח Google", comment: rawComment.slice(0, 500), language });
           continue;
         }
         // Google may append an automatic English translation to the original review.
@@ -128,6 +130,7 @@ export async function onRequestGet({ env }) {
       pagesFetched,
       skippedNonHebrewCount,
       skippedLanguageCodes,
+      skippedReviewSamples,
       reviews
     }, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
