@@ -85,10 +85,12 @@ export async function onRequestGet({ env }) {
         if (seen.has(id)) continue;
         seen.add(id);
 
-        const comment = review.comment || "";
+        const rawComment = review.comment || "";
         const language = String(review.languageCode || "").toLowerCase();
-        const isHebrew = language === "he" || language.startsWith("he-") || /[\u0590-\u05FF]/.test(comment);
+        const isHebrew = language === "he" || language.startsWith("he-") || /[\u0590-\u05FF]/.test(rawComment);
         if (!isHebrew) continue;
+        // Google may append an automatic English translation to the original review.
+        const comment = rawComment.split(/\\s*\\(Translated by Google\\)/i)[0].trim();
 
         reviews.push({
           reviewer: review.reviewer?.displayName || "לקוח Google",
