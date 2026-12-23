@@ -1,6 +1,13 @@
 export async function onRequestGet({ request, env }) {
-  const required = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "GBP_ACCOUNT_ID", "GBP_LOCATION_ID"];
-  if (required.some((key) => !env[key])) {
+  const kv = env.GBP_TOKENS;
+  const [refreshToken, accountId, locationId] = kv
+    ? await Promise.all([kv.get("refresh_token"), kv.get("account_id"), kv.get("location_id")])
+    : [null, null, null];
+  const effectiveRefreshToken = refreshToken || env.GOOGLE_REFRESH_TOKEN;
+  const effectiveAccountId = accountId || env.GBP_ACCOUNT_ID;
+  const effectiveLocationId = locationId || env.GBP_LOCATION_ID;
+  const required = [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, effectiveRefreshToken, effectiveAccountId, effectiveLocationId];
+  if (required.some((value) => !value)) {
     return Response.json({ configured: false, reviews: [] }, {
       headers: { "Cache-Control": "no-store" }
     });
@@ -12,7 +19,7 @@ export async function onRequestGet({ request, env }) {
       body: new URLSearchParams({
         client_id: env.GOOGLE_CLIENT_ID,
         client_secret: env.GOOGLE_CLIENT_SECRET,
-        refresh_token: env.GOOGLE_REFRESH_TOKEN,
+        refresh_token: effectiveRefreshToken,
         grant_type: "refresh_token"
       })
     });
@@ -21,7 +28,7 @@ export async function onRequestGet({ request, env }) {
     }
     const token = await tokenResponse.json();
     const endpoint = new URL(
-      `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(env.GBP_ACCOUNT_ID)}/locations/${encodeURIComponent(env.GBP_LOCATION_ID)}/reviews`
+      `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(effectiveAccountId)}/locations/${encodeURIComponent(effectiveLocationId)}/reviews`
     );
     endpoint.searchParams.set("pageSize", "10");
     endpoint.searchParams.set("orderBy", "updateTime desc");
@@ -36,8 +43,7 @@ export async function onRequestGet({ request, env }) {
       reviewer: review.reviewer?.displayName || "לקוח Google",
       rating: review.starRating || "",
       comment: review.comment || "",
-      date: review.createTime || "",
-      url: review.reviewReply?.comment ? null : null
+      date: review.createTime || ""
     }));
     return Response.json({ configured: true, reviews }, {
       headers: { "Cache-Control": "public, max-age=300, s-maxage=300" }
