@@ -32,3 +32,6 @@ Sign in with the authorized Google account and grant the requested access. The c
 Open `https://zedek-law.co.il/api/google-reviews`. A successful response contains `configured: true` and the latest reviews. The website renders only reviews returned by this endpoint and keeps a direct Google link as a fallback.
 
 The endpoint caches reviews for five minutes. Do not add credentials, access tokens, or refresh tokens to source control.
+
+
+Production deployment note: OAuth routes require the `GBP_TOKENS` KV binding and the `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` Production variables to be present in the active deployment.
