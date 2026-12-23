@@ -87,8 +87,9 @@ export async function onRequestGet({ env }) {
 
         const rawComment = review.comment || "";
         const language = String(review.languageCode || "").toLowerCase();
-        const isHebrew = language === "he" || language.startsWith("he-") || /[\u0590-\u05FF]/.test(rawComment);
-        if (!isHebrew) continue;
+        const hasHebrewText = /[\u0590-\u05FF]/.test(rawComment);
+        const isHebrewRatingOnly = !rawComment.trim() && (language === "he" || language.startsWith("he-"));
+        if (!hasHebrewText && !isHebrewRatingOnly) continue;
         // Google may append an automatic English translation to the original review.
         const comment = rawComment.split(/\s*\(Translated by Google\)/i)[0].trim();
 
