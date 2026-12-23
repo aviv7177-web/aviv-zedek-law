@@ -1,4 +1,4 @@
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ env }) {
   const kv = env.GBP_TOKENS;
   const [refreshToken, accountId, locationId] = kv
     ? await Promise.all([kv.get("refresh_token"), kv.get("account_id"), kv.get("location_id")])
@@ -54,31 +54,56 @@ export async function onRequestGet({ request, env }) {
     }
 
     const token = await tokenResponse.json();
-    const endpoint = new URL(
-      `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(effectiveAccountId)}/locations/${encodeURIComponent(effectiveLocationId)}/reviews`
-    );
-    endpoint.searchParams.set("pageSize", "10");
-    endpoint.searchParams.set("orderBy", "updateTime desc");
-    const response = await fetch(endpoint, {
-      headers: { Authorization: `Bearer ${token.access_token}` }
-    });
-    if (!response.ok) {
-      const details = await googleError(response);
-      return Response.json(details, {
-        status: 502,
-        headers: { "Cache-Control": "no-store" }
+    const reviews = [];
+    let pageToken = "";
+    const seen = new Set();
+
+    // Google Business Profile Reviews API allows up to 50 reviews per page.
+    // Follow pagination so the site is not limited to the first 10 results.
+    for (let page = 0; page < 10; page += 1) {
+      const endpoint = new URL(
+        `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(effectiveAccountId)}/locations/${encodeURIComponent(effectiveLocationId)}/reviews`
+      );
+      endpoint.searchParams.set("pageSize", "50");
+      endpoint.searchParams.set("orderBy", "updateTime desc");
+      if (pageToken) endpoint.searchParams.set("pageToken", pageToken);
+
+      const response = await fetch(endpoint, {
+        headers: { Authorization: `Bearer ${token.access_token}` }
       });
+      if (!response.ok) {
+        const details = await googleError(response);
+        return Response.json(details, {
+          status: 502,
+          headers: { "Cache-Control": "no-store" }
+        });
+      }
+
+      const data = await response.json();
+      for (const review of data.reviews || []) {
+        const id = review.reviewId || `${review.reviewer?.displayName || ""}|${review.createTime || ""}|${review.comment || ""}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+
+        const comment = review.comment || "";
+        const language = String(review.languageCode || "").toLowerCase();
+        const isHebrew = language === "he" || language.startsWith("he-") || /[\u0590-\u05FF]/.test(comment);
+        if (!isHebrew) continue;
+
+        reviews.push({
+          reviewer: review.reviewer?.displayName || "לקוח Google",
+          rating: review.starRating || "",
+          comment,
+          date: review.createTime || ""
+        });
+      }
+
+      pageToken = data.nextPageToken || "";
+      if (!pageToken) break;
     }
 
-    const data = await response.json();
-    const reviews = (data.reviews || []).map((review) => ({
-      reviewer: review.reviewer?.displayName || "לקוח Google",
-      rating: review.starRating || "",
-      comment: review.comment || "",
-      date: review.createTime || ""
-    }));
     return Response.json({ configured: true, reviews }, {
-      headers: { "Cache-Control": "public, max-age=300, s-maxage=300" }
+      headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
     });
   } catch {
     return Response.json({ configured: true, error: "reviews_service_error", reviews: [] }, {
