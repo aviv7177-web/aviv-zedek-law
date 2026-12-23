@@ -98,8 +98,8 @@ export async function onRequestGet({ env }) {
         const rawComment = review.comment || "";
         const language = String(review.languageCode || "").toLowerCase();
         const hasHebrewText = /[\u0590-\u05FF]/.test(rawComment);
-        const isHebrewRatingOnly = !rawComment.trim() && (language === "he" || language.startsWith("he-"));
-        if (!hasHebrewText && !isHebrewRatingOnly) {
+        const isRatingOnly = !rawComment.trim();
+        if (!hasHebrewText && !isRatingOnly) {
           skippedNonHebrewCount += 1;
           const code = language || "unspecified";
           skippedLanguageCodes[code] = (skippedLanguageCodes[code] || 0) + 1;
