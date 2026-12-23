@@ -97,14 +97,15 @@ export async function onRequestGet({ env }) {
         seen.add(id);
 
         const rawComment = review.comment || "";
-        const language = String(review.languageCode || "").toLowerCase();
-        const hasHebrewText = /[\u0590-\u05FF]/.test(rawComment);
         const isRatingOnly = !rawComment.trim();
-        if (!hasHebrewText && !isRatingOnly) {
+        // Remove Google's appended translation before deciding which language to publish.
+        const comment = rawComment.split(/\s*\(Translated by Google\)/i)[0].trim();
+        const hebrewLetters = (comment.match(/[\u05D0-\u05EA]/g) || []).length;
+        const latinLetters = (comment.match(/[A-Za-z]/g) || []).length;
+        // Publish Hebrew comments only; keep rating-only reviews so every rating remains visible.
+        if (!isRatingOnly && (hebrewLetters === 0 || latinLetters > hebrewLetters)) {
           continue;
         }
-        // Google may append an automatic English translation to the original review.
-        const comment = rawComment.split(/\s*\(Translated by Google\)/i)[0].trim();
 
         reviews.push({
           reviewer: review.reviewer?.displayName || "לקוח Google",
