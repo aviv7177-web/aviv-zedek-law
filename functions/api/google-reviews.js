@@ -12,6 +12,28 @@ export async function onRequestGet({ request, env }) {
       headers: { "Cache-Control": "no-store" }
     });
   }
+
+  const googleError = async (response) => {
+    let code = "";
+    let message = "";
+    try {
+      const body = await response.json();
+      const detail = body.error || body;
+      code = typeof detail.status === "string" ? detail.status : "";
+      message = typeof detail.message === "string" ? detail.message : "";
+    } catch {
+      message = "Google returned a non-JSON error response";
+    }
+    return {
+      configured: true,
+      error: "google_reviews_unavailable",
+      google_http_status: response.status,
+      google_error_code: code || undefined,
+      google_error_message: message.slice(0, 400) || undefined,
+      reviews: []
+    };
+  };
+
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -24,8 +46,13 @@ export async function onRequestGet({ request, env }) {
       })
     });
     if (!tokenResponse.ok) {
-      return Response.json({ configured: true, error: "google_auth_failed", reviews: [] }, { status: 502 });
+      const details = await googleError(tokenResponse);
+      return Response.json({ ...details, error: "google_auth_failed" }, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" }
+      });
     }
+
     const token = await tokenResponse.json();
     const endpoint = new URL(
       `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(effectiveAccountId)}/locations/${encodeURIComponent(effectiveLocationId)}/reviews`
@@ -36,8 +63,13 @@ export async function onRequestGet({ request, env }) {
       headers: { Authorization: `Bearer ${token.access_token}` }
     });
     if (!response.ok) {
-      return Response.json({ configured: true, error: "google_reviews_unavailable", reviews: [] }, { status: 502 });
+      const details = await googleError(response);
+      return Response.json(details, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" }
+      });
     }
+
     const data = await response.json();
     const reviews = (data.reviews || []).map((review) => ({
       reviewer: review.reviewer?.displayName || "לקוח Google",
@@ -49,6 +81,9 @@ export async function onRequestGet({ request, env }) {
       headers: { "Cache-Control": "public, max-age=300, s-maxage=300" }
     });
   } catch {
-    return Response.json({ configured: true, error: "reviews_service_error", reviews: [] }, { status: 502 });
+    return Response.json({ configured: true, error: "reviews_service_error", reviews: [] }, {
+      status: 502,
+      headers: { "Cache-Control": "no-store" }
+    });
   }
 }
