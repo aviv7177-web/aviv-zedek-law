@@ -101,10 +101,6 @@ export async function onRequestGet({ env }) {
         const hasHebrewText = /[\u0590-\u05FF]/.test(rawComment);
         const isRatingOnly = !rawComment.trim();
         if (!hasHebrewText && !isRatingOnly) {
-          skippedNonHebrewCount += 1;
-          const code = language || "unspecified";
-          skippedLanguageCodes[code] = (skippedLanguageCodes[code] || 0) + 1;
-          skippedReviewSamples.push({ reviewer: review.reviewer?.displayName || "לקוח Google", comment: rawComment.slice(0, 500), language });
           continue;
         }
         // Google may append an automatic English translation to the original review.
@@ -128,9 +124,6 @@ export async function onRequestGet({ env }) {
       fetchedReviewCount,
       publishedReviewCount: reviews.length,
       pagesFetched,
-      skippedNonHebrewCount,
-      skippedLanguageCodes,
-      skippedReviewSamples,
       reviews
     }, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
