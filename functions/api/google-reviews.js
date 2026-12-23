@@ -56,6 +56,9 @@ export async function onRequestGet({ env }) {
     const token = await tokenResponse.json();
     const reviews = [];
     let pageToken = "";
+    let googleTotalReviewCount = null;
+    let fetchedReviewCount = 0;
+    let pagesFetched = 0;
     const seen = new Set();
 
     // Google Business Profile Reviews API allows up to 50 reviews per page.
@@ -80,6 +83,11 @@ export async function onRequestGet({ env }) {
       }
 
       const data = await response.json();
+      pagesFetched += 1;
+      if (googleTotalReviewCount === null && Number.isFinite(data.totalReviewCount)) {
+        googleTotalReviewCount = data.totalReviewCount;
+      }
+      fetchedReviewCount += (data.reviews || []).length;
       for (const review of data.reviews || []) {
         const id = review.reviewId || `${review.reviewer?.displayName || ""}|${review.createTime || ""}|${review.comment || ""}`;
         if (seen.has(id)) continue;
@@ -105,7 +113,14 @@ export async function onRequestGet({ env }) {
       if (!pageToken) break;
     }
 
-    return Response.json({ configured: true, reviews }, {
+    return Response.json({
+      configured: true,
+      totalReviewCount: googleTotalReviewCount,
+      fetchedReviewCount,
+      publishedReviewCount: reviews.length,
+      pagesFetched,
+      reviews
+    }, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
     });
   } catch {
