@@ -57,3 +57,7 @@
 
 /* Direct service link in the vehicle-claims practice card */
 .practice-card .service-link{display:inline-block;margin-top:18px;font-size:13px;color:#775326;text-decoration:underline;text-underline-offset:3px}
+
+/* Accessibility contrast refinements from Lighthouse audit 2026-12-25 */
+.section-label,.section-label span,.principles b,.practice-number,.practice-item a,.practice-symbol,.insight-card>span,.insight-card b,.card-index,.card-icon,.review-kicker,.review-google-link,.review-stars{color:#765326}
+.editorial-note,.review-date{color:#596574}
