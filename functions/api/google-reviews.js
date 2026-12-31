@@ -1,5 +1,29 @@
 export async function onRequestGet({ env }) {
   const kv = env.GBP_TOKENS;
+  const readCachedReviews = async () => {
+    if (!kv) return null;
+    try {
+      const cached = await kv.get("reviews_cache", "json");
+      return cached && Array.isArray(cached.reviews) ? cached : null;
+    } catch {
+      return null;
+    }
+  };
+  const responseWithFallback = async (payload) => {
+    const cached = await readCachedReviews();
+    if (cached) {
+      return Response.json({ ...cached, stale: true }, {
+        headers: {
+          "Cache-Control": "public, max-age=60, s-maxage=60",
+          "X-Reviews-Cache": "stale"
+        }
+      });
+    }
+    return Response.json(payload, {
+      status: 502,
+      headers: { "Cache-Control": "no-store" }
+    });
+  };
   const [refreshToken, accountId, locationId] = kv
     ? await Promise.all([kv.get("refresh_token"), kv.get("account_id"), kv.get("location_id")])
     : [null, null, null];
@@ -8,6 +32,12 @@ export async function onRequestGet({ env }) {
   const effectiveLocationId = locationId || env.GBP_LOCATION_ID;
   const required = [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, effectiveRefreshToken, effectiveAccountId, effectiveLocationId];
   if (required.some((value) => !value)) {
+    const cached = await readCachedReviews();
+    if (cached) {
+      return Response.json({ ...cached, stale: true }, {
+        headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
+      });
+    }
     return Response.json({ configured: false, reviews: [] }, {
       headers: { "Cache-Control": "no-store" }
     });
@@ -47,10 +77,7 @@ export async function onRequestGet({ env }) {
     });
     if (!tokenResponse.ok) {
       const details = await googleError(tokenResponse);
-      return Response.json({ ...details, error: "google_auth_failed" }, {
-        status: 502,
-        headers: { "Cache-Control": "no-store" }
-      });
+      return responseWithFallback({ ...details, error: "google_auth_failed" });
     }
 
     const token = await tokenResponse.json();
@@ -79,10 +106,7 @@ export async function onRequestGet({ env }) {
       });
       if (!response.ok) {
         const details = await googleError(response);
-        return Response.json(details, {
-          status: 502,
-          headers: { "Cache-Control": "no-store" }
-        });
+        return responseWithFallback(details);
       }
 
       const data = await response.json();
@@ -119,20 +143,31 @@ export async function onRequestGet({ env }) {
       if (!pageToken) break;
     }
 
-    return Response.json({
+    const result = {
       configured: true,
       totalReviewCount: googleTotalReviewCount,
       fetchedReviewCount,
       publishedReviewCount: reviews.length,
       pagesFetched,
+      updatedAt: new Date().toISOString(),
+      stale: false,
       reviews
-    }, {
+    };
+    // Keep the last successful public review snapshot in KV so temporary Google
+    // API or OAuth failures do not make the reviews section disappear.
+    try {
+      if (kv) await kv.put("reviews_cache", JSON.stringify(result));
+    } catch {
+      // A cache-write failure must not prevent fresh reviews from being served.
+    }
+    return Response.json(result, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=60" }
     });
   } catch {
-    return Response.json({ configured: true, error: "reviews_service_error", reviews: [] }, {
-      status: 502,
-      headers: { "Cache-Control": "no-store" }
+    return responseWithFallback({
+      configured: true,
+      error: "reviews_service_error",
+      reviews: []
     });
   }
 }
