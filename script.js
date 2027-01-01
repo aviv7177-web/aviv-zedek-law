@@ -1,3 +1,33 @@
+(function(){
+  const ADS_ID='AW-18650336745';
+  const GA4_ID='G-RE3Q8DRDVM';
+  const dataLayer=window.dataLayer=window.dataLayer||[];
+
+  // Ensure the Google tag is initialized even if the page template omits it.
+  if(typeof window.gtag!=='function'){
+    window.gtag=function(){dataLayer.push(arguments);};
+  }
+  const hasConfig=id=>dataLayer.some(item=>item&&item[0]==='config'&&item[1]===id);
+  if(!dataLayer.some(item=>item&&item[0]==='js')){
+    window.gtag('js',new Date());
+  }
+  if(!hasConfig(GA4_ID)){
+    window.gtag('config',GA4_ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
+  }
+  if(!hasConfig(ADS_ID)){
+    window.gtag('config',ADS_ID,{allow_ad_personalization_signals:false});
+  }
+  const hasLoader=Array.from(document.scripts).some(script=>
+    script.src&&script.src.includes('googletagmanager.com/gtag/js')
+  );
+  if(!hasLoader){
+    const loader=document.createElement('script');
+    loader.async=true;
+    loader.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ADS_ID);
+    document.head.appendChild(loader);
+  }
+})();
+
 const year=document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
 const toggle=document.querySelector('.menu-toggle');const nav=document.querySelector('#primary-nav');
 if(toggle&&nav){toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');});nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','פתיחת תפריט');}));document.addEventListener('keydown',event=>{if(event.key==='Escape'){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});}
