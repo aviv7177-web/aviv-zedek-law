@@ -2,11 +2,12 @@ const year=document.getElementById('year');if(year)year.textContent=new Date().g
 const toggle=document.querySelector('.menu-toggle');const nav=document.querySelector('#primary-nav');
 if(toggle&&nav){toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'סגירת תפריט':'פתיחת תפריט');});nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','פתיחת תפריט');}));document.addEventListener('keydown',event=>{if(event.key==='Escape'){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});}
 
-// Track contact-intent clicks without sending names, phone numbers, or message contents.
+// Track phone and WhatsApp contact clicks as separate GA4 events.
+// No names, phone numbers, or message contents are sent.
 document.querySelectorAll('a[href^="tel:"],a[href*="wa.me/"]').forEach(link=>{
   link.addEventListener('click',()=>{
     if(typeof window.gtag!=='function') return;
-    const method=link.href.startsWith('tel:')?'phone':'whatsapp';
-    window.gtag('event','contact_click',{contact_method:method});
+    const eventName=link.href.startsWith('tel:')?'phone_click':'whatsapp_click';
+    window.gtag('event',eventName,{contact_method:eventName==='phone_click'?'phone':'whatsapp'});
   });
 });
