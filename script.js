@@ -7,7 +7,12 @@ if(toggle&&nav){toggle.addEventListener('click',()=>{const open=nav.classList.to
 document.querySelectorAll('a[href^="tel:"],a[href*="wa.me/"]').forEach(link=>{
   link.addEventListener('click',()=>{
     if(typeof window.gtag!=='function') return;
-    const eventName=link.href.startsWith('tel:')?'phone_click':'whatsapp_click';
-    window.gtag('event',eventName,{contact_method:eventName==='phone_click'?'phone':'whatsapp'});
+    const isPhone=link.href.startsWith('tel:');
+    const eventName=isPhone?'phone_click':'whatsapp_click';
+    const sendTo=isPhone
+      ?'AW-18650336745/LThUCMHC9tkdEOmblr1F'
+      :'AW-18650336745/xodJCMTC9tkdEOmblr1F';
+    window.gtag('event',eventName,{contact_method:isPhone?'phone':'whatsapp',transport_type:'beacon'});
+    window.gtag('event','conversion',{send_to:sendTo,transport_type:'beacon'});
   });
 });
